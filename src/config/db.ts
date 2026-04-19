@@ -1,6 +1,15 @@
 import mongoose from 'mongoose';
 import { config } from './env.js';
 
+export const disconnectDB = async () => {
+  try {
+    await mongoose.disconnect();
+    console.log('MongoDB Disconnected Successfully');
+  } catch (err) {
+    console.error('MongoDB Disconnection Error:', err);
+  }
+};
+
 export const connectDB = async () => {
   try {
     await mongoose.connect(config.MONGODB_URI);

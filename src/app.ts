@@ -7,6 +7,7 @@ import adminRoutes from './routes/admin.routes.js';
 import authRoutes from './routes/auth.routes.js';
 import userRoutes from './routes/user.routes.js';
 import topicRoutes from './routes/topic.routes.js';
+import { getHealthCheck } from './server.js';
 
 const app = express();
 
@@ -28,7 +29,7 @@ app.use('/api/admin', adminRoutes);
 
 // Health check
 app.get('/health', (req, res) => {
-  res.json({ status: 'ok' });
+  res.json({ status: getHealthCheck() });
 });
 
 export default app;
