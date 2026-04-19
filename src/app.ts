@@ -11,7 +11,7 @@ import topicRoutes from './routes/topic.routes.js';
 const app = express();
 
 app.use(cors({
-  origin: ['http://localhost:5173', 'http://localhost:3000', process.env.CLIENT_URL || ''],
+  origin: ['https://exclusive-progressive-api.vercel.app', 'http://localhost:3000', process.env.CLIENT_URL || ''],
   credentials: true
 }));
 app.use(express.json());
