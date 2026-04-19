@@ -18,3 +18,7 @@ export const connectRedis = async () => {
     }
   }
 };
+
+export const getRedisStatus = () => {
+  return redisClient.isOpen ? 'connected' : 'disconnected';
+};

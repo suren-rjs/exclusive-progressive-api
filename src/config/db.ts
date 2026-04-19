@@ -19,3 +19,8 @@ export const connectDB = async () => {
     process.exit(1);
   }
 };
+
+export const getDBStatus = () => {
+  const states = ['disconnected', 'connected', 'connecting', 'disconnecting'];
+  return states[mongoose.connection.readyState] || 'unknown';
+};

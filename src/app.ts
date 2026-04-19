@@ -7,7 +7,8 @@ import adminRoutes from './routes/admin.routes.js';
 import authRoutes from './routes/auth.routes.js';
 import userRoutes from './routes/user.routes.js';
 import topicRoutes from './routes/topic.routes.js';
-import { getHealthCheck } from './server.js';
+import { getDBStatus } from './config/db.js';
+import { getRedisStatus } from './config/redis.js';
 
 const app = express();
 
@@ -29,7 +30,13 @@ app.use('/api/admin', adminRoutes);
 
 // Health check
 app.get('/health', (req, res) => {
-  res.json({ status: getHealthCheck() });
+  res.json({
+    status: {
+      db: getDBStatus(),
+      redis: getRedisStatus(),
+      server: 'up'
+    }
+  });
 });
 
 export default app;
