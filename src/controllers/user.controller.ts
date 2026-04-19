@@ -5,7 +5,7 @@ import { UserService } from '../services/user.service.js';
 export class UserController {
   static async getProfile(req: AuthRequest, res: Response) {
     try {
-      const userId = req.user?.id;
+      const userId = req.user?._id;
       if (!userId) return res.status(401).json({ error: 'Unauthorized' });
 
       const user = await UserService.getUserProfile(userId);
@@ -20,7 +20,7 @@ export class UserController {
 
   static async updateProfile(req: AuthRequest, res: Response) {
     try {
-      const userId = req.user?.id;
+      const userId = req.user?._id;
       if (!userId) return res.status(401).json({ error: 'Unauthorized' });
 
       const { full_name, avatar_url } = req.body;
@@ -35,7 +35,7 @@ export class UserController {
 
   static async deleteAccount(req: AuthRequest, res: Response) {
     try {
-      const userId = req.user?.id;
+      const userId = req.user?._id;
       if (!userId) return res.status(401).json({ error: 'Unauthorized' });
 
       await UserService.deleteUser(userId);

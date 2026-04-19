@@ -10,8 +10,6 @@ const userSchema = new mongoose.Schema({
   updated_at: { type: Date, default: Date.now }
 }, { timestamps: true });
 
-userSchema.index({ _id: 1 });
-
 export const UserModel = mongoose.model('User', userSchema);
 
 export interface User {
