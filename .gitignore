@@ -25,3 +25,6 @@ dist-ssr
 **/GEMINI.md
 .env
 .firebase/hosting.cHVibGlj.cache
+.env.*
+firebase-secret.json
+service-account.json

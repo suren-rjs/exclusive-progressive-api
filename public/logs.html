@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Log Viewer</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .log-INFO { border-left: 4px solid #3b82f6; }
+        .log-WARN { border-left: 4px solid #f59e0b; }
+        .log-ERROR { border-left: 4px solid #ef4444; }
+        .log-DEBUG { border-left: 4px solid #10b981; }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen">
+    <div class="container mx-auto py-8 px-4">
+        <header class="mb-8 flex justify-between items-center">
+            <div>
+                <h1 class="text-3xl font-bold text-gray-800">System Logs</h1>
+                <p class="text-gray-600">Monitor your API performance and errors in real-time.</p>
+            </div>
+            <div id="stats" class="text-right flex items-center gap-4">
+                <span class="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm font-semibold">Total Issues: <span id="total-count">0</span></span>
+                <button onclick="fetchLogs()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded shadow transition">Refresh</button>
+                <button onclick="logout()" class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded shadow transition">Logout</button>
+            </div>
+        </header>
+
+        <!-- Filters -->
+        <div class="bg-white p-6 rounded-lg shadow-md mb-8">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Level</label>
+                    <select id="filter-level" class="w-full border-gray-300 rounded-md shadow-sm focus:border-indigo-500 focus:ring-indigo-500 border p-2">
+                        <option value="">All Levels</option>
+                        <option value="INFO">Info</option>
+                        <option value="WARN">Normal (Warn)</option>
+                        <option value="ERROR">Critical (Error)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Type</label>
+                    <select id="filter-type" class="w-full border-gray-300 rounded-md shadow-sm focus:border-indigo-500 focus:ring-indigo-500 border p-2">
+                        <option value="">All Types</option>
+                        <option value="INFO">Information</option>
+                        <option value="ERROR">Errors</option>
+                        <option value="BUG">Bugs</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Endpoint Search</label>
+                    <input type="text" id="search-endpoint" placeholder="e.g. /api/auth" class="w-full border-gray-300 rounded-md shadow-sm focus:border-indigo-500 focus:ring-indigo-500 border p-2">
+                </div>
+                <div class="flex items-end">
+                    <button onclick="applyFilters()" class="w-full bg-gray-800 hover:bg-gray-900 text-white px-4 py-2 rounded shadow transition">Apply Filters</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Log List -->
+        <div class="space-y-4" id="log-container">
+            <!-- Logs will be injected here -->
+            <div class="text-center py-12 text-gray-500">Loading logs...</div>
+        </div>
+
+        <!-- Pagination -->
+        <div class="mt-8 flex justify-center">
+            <button id="load-more" onclick="loadMore()" class="hidden bg-white border border-gray-300 text-gray-700 px-6 py-2 rounded-md hover:bg-gray-50 transition shadow-sm">Load More</button>
+        </div>
+    </div>
+
+    <script>
+        let lastId = null;
+        const limit = 20;
+
+        async function fetchLogs(isLoadMore = false) {
+            const level = document.getElementById('filter-level').value;
+            const type = document.getElementById('filter-type').value;
+            const endpoint = document.getElementById('search-endpoint').value;
+            
+            let url = `/api/admin/api/logs?limit=${limit}`;
+            if (level) url += `&level=${level}`;
+            if (type) url += `&type=${type}`;
+            if (endpoint) url += `&endpoint=${endpoint}`;
+            if (isLoadMore && lastId) url += `&lastId=${lastId}`;
+
+            try {
+                const response = await fetch(url);
+                if (response.status === 401 || response.status === 403) {
+                    window.location.href = '/api/admin/view/logs/login';
+                    return;
+                }
+                if (!response.ok) throw new Error('Server Error');
+                
+                const data = await response.json();
+                renderLogs(data.logs, isLoadMore);
+                
+                document.getElementById('total-count').innerText = data.total;
+                
+                if (data.hasMore && data.logs.length > 0) {
+                    lastId = data.logs[data.logs.length - 1].id;
+                    document.getElementById('load-more').classList.remove('hidden');
+                } else {
+                    document.getElementById('load-more').classList.add('hidden');
+                }
+            } catch (error) {
+                console.error('Fetch error:', error);
+                document.getElementById('log-container').innerHTML = `
+                    <div class="bg-red-50 border border-red-200 p-4 rounded text-red-700 text-center">
+                        Failed to load logs. Please ensure you are logged in as an administrator.
+                    </div>
+                `;
+            }
+        }
+
+        async function logout() {
+            // Using existing logout endpoint if available, or just clear cookie if possible
+            // The best way is to call the API logout
+            await fetch('/api/auth/logout', { method: 'POST' });
+            window.location.href = '/api/admin/view/logs/login';
+        }
+
+        function renderLogs(logs, append = false) {
+            const container = document.getElementById('log-container');
+            if (!append) container.innerHTML = '';
+            
+            if (logs.length === 0 && !append) {
+                container.innerHTML = '<div class="text-center py-12 text-gray-500">No logs found matching your criteria.</div>';
+                return;
+            }
+
+            logs.forEach(log => {
+                const date = new Date(log.timestamp).toLocaleString();
+                const logCard = document.createElement('div');
+                logCard.className = `bg-white p-4 rounded-lg shadow-sm log-${log.level} hover:shadow-md transition cursor-pointer`;
+                logCard.onclick = () => toggleDetails(log.id);
+                
+                logCard.innerHTML = `
+                    <div class="flex justify-between items-start mb-2">
+                        <div class="flex items-center">
+                            <span class="font-mono text-xs text-gray-400 mr-3">${log.id.substring(0, 8)}</span>
+                            <span class="text-xs font-bold uppercase ${getLevelColor(log.level)} mr-3">${log.level}</span>
+                            <h3 class="font-semibold text-gray-800">${log.message}</h3>
+                        </div>
+                        <span class="text-xs text-gray-400 whitespace-nowrap">${date}</span>
+                    </div>
+                    <div class="flex gap-4 text-xs text-gray-500 mb-2">
+                        ${log.method ? `<span class="bg-gray-100 px-2 py-0.5 rounded font-bold">${log.method}</span>` : ''}
+                        ${log.path ? `<span class="bg-gray-100 px-2 py-0.5 rounded">${log.path}</span>` : ''}
+                        ${log.userId ? `<span class="italic">User: ${log.userId}</span>` : ''}
+                    </div>
+                    <div id="details-${log.id}" class="hidden mt-4 pt-4 border-t border-gray-100 overflow-auto">
+                        <pre class="bg-gray-50 p-3 rounded text-[10px] text-gray-700">${JSON.stringify(log.context, null, 2)}</pre>
+                    </div>
+                `;
+                container.appendChild(logCard);
+            });
+        }
+
+        function getLevelColor(level) {
+            switch(level) {
+                case 'ERROR': return 'text-red-600';
+                case 'WARN': return 'text-amber-600';
+                case 'INFO': return 'text-blue-600';
+                case 'DEBUG': return 'text-emerald-600';
+                default: return 'text-gray-600';
+            }
+        }
+
+        function toggleDetails(id) {
+            const details = document.getElementById(`details-${id}`);
+            details.classList.toggle('hidden');
+        }
+
+        function applyFilters() {
+            lastId = null;
+            fetchLogs();
+        }
+
+        function loadMore() {
+            fetchLogs(true);
+        }
+
+        // Initial fetch
+        fetchLogs();
+    </script>
+</body>
+</html>

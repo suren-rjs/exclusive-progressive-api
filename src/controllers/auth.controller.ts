@@ -4,6 +4,7 @@ import jwt from 'jsonwebtoken';
 import { redisClient } from '../config/redis.js';
 import { UserService } from '../services/user.service.js';
 import { config } from '../config/env.js';
+import { LoggerService } from '../services/logger.service.js';
 
 const client = new OAuth2Client(process.env.VITE_GOOGLE_CLIENT_ID);
 
@@ -24,6 +25,7 @@ export class AuthController {
       
       const payload = ticket.getPayload();
       if (!payload) {
+        await LoggerService.error('Google Sign-In failure: Invalid payload');
         return res.status(401).json({ error: 'Invalid Google token payload' });
       }
 
@@ -47,6 +49,7 @@ export class AuthController {
               avatar_url: picture,
               last_login: new Date()
           });
+          await LoggerService.info('New user registered via Google', { email });
       } else {
           // Update existing user
           user = await UserService.syncUser({
@@ -71,16 +74,12 @@ export class AuthController {
       );
 
       // 4. Set httpOnly cookie with our JWT
-      const isProd = process.env.NODE_ENV === 'production';
-      res.cookie('auth_token', sessionToken, {
-        httpOnly: true,
-        secure: isProd, // Only true in production (requires HTTPS)
-        sameSite: isProd ? 'none' : 'lax', // 'lax' is fine for same-site localhost cross-port
-        maxAge: 12 * 60 * 60 * 1000, // 12 hours
-      });
+      res.cookie(config.COOKIE_NAME, sessionToken, config.COOKIE_OPTIONS);
 
       // 5. Cache user in Redis for session lookups (optional but faster)
       await redisClient.setEx(`auth:${sessionToken}`, 12 * 3600, JSON.stringify(user));
+
+      await LoggerService.info('User signed in successfully', { userId: user._id, email: user.email });
 
       res.json({
         user: {
@@ -92,17 +91,18 @@ export class AuthController {
         }
       });
     } catch (err) {
-      console.error('Sign in error:', err);
+      await LoggerService.error('Sign in error', { error: err instanceof Error ? err.message : err });
       res.status(500).json({ error: 'Internal server error during authentication' });
     }
   }
 
   static async logout(req: Request, res: Response) {
-    const token = req.cookies['auth_token'];
+    const token = req.cookies[config.COOKIE_NAME];
     if (token) {
       await redisClient.del(`auth:${token}`);
     }
-    res.clearCookie('auth_token');
+    res.clearCookie(config.COOKIE_NAME, config.COOKIE_OPTIONS);
+    await LoggerService.info('User logged out');
     res.json({ success: true });
   }
 

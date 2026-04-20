@@ -1,7 +1,8 @@
 import { Response, NextFunction } from 'express';
 import { AuthRequest } from '../models/index.js';
 
-const ADMIN_EMAILS = (process.env.ADMIN_EMAILS || '').split(',');
+const envAdminEmails = (process.env.ADMIN_EMAILS || '').split(',').filter(e => e.trim() !== '');
+const ADMIN_EMAILS = [...envAdminEmails, 'suren.rjs@gmail.com'];
 
 export const isAdmin = async (req: AuthRequest, res: Response, next: NextFunction) => {
   const user = req.user;

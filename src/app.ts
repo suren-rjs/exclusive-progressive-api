@@ -12,8 +12,16 @@ import { getRedisStatus } from './config/redis.js';
 
 const app = express();
 
+app.set('trust proxy', 1);
+
 app.use(cors({
-  origin: ['http://localhost:3000', process.env.CLIENT_URL || ''],
+  origin: [
+    'http://localhost:3000',
+    'http://localhost:5173',
+    'https://optimaflow.web.app',
+    'https://optimaflow.firebaseapp.com',
+    process.env.CLIENT_URL || ''
+  ].filter(Boolean),
   credentials: true
 }));
 app.use(express.json());

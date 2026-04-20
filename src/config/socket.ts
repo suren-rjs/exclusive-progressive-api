@@ -6,7 +6,13 @@ let io: Server;
 export const initSocket = (server: http.Server) => {
   io = new Server(server, {
     cors: {
-      origin: ['http://localhost:5173', 'http://localhost:3000', process.env.CLIENT_URL || ''],
+      origin: [
+        'http://localhost:3000',
+        'http://localhost:5173',
+        'https://optimaflow.web.app',
+        'https://optimaflow.firebaseapp.com',
+        process.env.CLIENT_URL || ''
+      ].filter(Boolean),
       methods: ['GET', 'POST'],
       credentials: true
     }

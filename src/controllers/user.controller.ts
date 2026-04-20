@@ -1,6 +1,7 @@
 import { Response } from 'express';
 import { AuthRequest } from '../models/index.js';
 import { UserService } from '../services/user.service.js';
+import { config } from '../config/env.js';
 
 export class UserController {
   static async getProfile(req: AuthRequest, res: Response) {
@@ -40,7 +41,7 @@ export class UserController {
 
       await UserService.deleteUser(userId);
       
-      res.clearCookie('auth_token');
+      res.clearCookie(config.COOKIE_NAME, config.COOKIE_OPTIONS);
       res.json({ message: 'Account deleted successfully' });
     } catch (error) {
       console.error('Delete account error:', error);

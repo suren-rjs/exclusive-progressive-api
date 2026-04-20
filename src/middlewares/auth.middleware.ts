@@ -3,19 +3,20 @@ import jwt from 'jsonwebtoken';
 import { AuthRequest, User, UserModel } from '../models/index.js';
 import { redisClient } from '../config/redis.js';
 import { config } from '../config/env.js';
+import { LoggerService } from '../services/logger.service.js';
 
 export const authenticateToken = async (req: AuthRequest, res: Response, next: NextFunction) => {
   // 1. Get the token from various possible sources
-  let token = req.cookies?.['auth_token'];
+  let token = req.cookies?.[config.COOKIE_NAME];
 
   // Fallback 1: Manual parsing of the Cookie header (if cookie-parser fails or is bypassed)
   if (!token && req.headers.cookie) {
     const cookies = req.headers.cookie.split(';').reduce((acc: any, curr) => {
       const [key, value] = curr.trim().split('=');
-      acc[key] = value;
+      if (key && value) acc[key] = value;
       return acc;
     }, {});
-    token = cookies['auth_token'];
+    token = cookies[config.COOKIE_NAME];
   }
 
   // Fallback 2: Check Authorization header
@@ -25,6 +26,12 @@ export const authenticateToken = async (req: AuthRequest, res: Response, next: N
   }
 
   if (!token) {
+    await LoggerService.warn('Authentication failed: No token found', {
+      headers: req.headers,
+      cookies: req.cookies,
+      path: req.path,
+      method: req.method
+    });
     return res.status(401).json({ error: 'Authentication required. No session found.' });
   }
 
@@ -40,7 +47,7 @@ export const authenticateToken = async (req: AuthRequest, res: Response, next: N
     const decoded: any = jwt.verify(token, config.JWT_SECRET);
     
     if (!decoded || !decoded.id) {
-      console.error('[Auth] Token decoded but ID is missing', decoded);
+      await LoggerService.error('Auth failure: Invalid token payload', { decoded, path: req.path });
       return res.status(403).json({ error: 'Invalid session structure.' });
     }
 
@@ -48,7 +55,7 @@ export const authenticateToken = async (req: AuthRequest, res: Response, next: N
     const dbUser = await UserModel.findById(decoded.id).lean();
 
     if (!dbUser) {
-      console.error(`[Auth] User ${decoded.id} from token not found in DB`);
+      await LoggerService.error('Auth failure: User not found in DB', { userId: decoded.id, path: req.path });
       return res.status(403).json({ error: 'User associated with this session no longer exists.' });
     }
 
@@ -61,7 +68,10 @@ export const authenticateToken = async (req: AuthRequest, res: Response, next: N
     req.user = user as User;
     next();
   } catch (err) {    
-    console.error('[Auth] Session validation failed:', err instanceof Error ? err.message : err);
+    await LoggerService.error('Auth failure: JWT verification failed', { 
+      error: err instanceof Error ? err.message : err,
+      path: req.path 
+    });
     res.status(403).json({ error: 'Session has expired or is invalid.' });
   }
 };
