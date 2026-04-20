@@ -17,6 +17,7 @@ export const config = {
   REDIS_PASSWORD: getEnvVar('REDIS_PASSWORD'),
   REDIS_URL: getEnvVar('REDIS_URL'),
   JWT_SECRET: getEnvVar('JWT_SECRET', 'your-fallback-secret-for-dev'),
+  FIREBASE_PROJECT_ID: getEnvVar('FIREBASE_PROJECT_ID', 'e-store-0'),
   get REDIS_CONNECTION_URL() {
     return `redis://${this.REDIS_USER}:${this.REDIS_PASSWORD}@${this.REDIS_URL}`;
   }

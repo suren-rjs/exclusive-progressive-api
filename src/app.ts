@@ -13,7 +13,7 @@ import { getRedisStatus } from './config/redis.js';
 const app = express();
 
 app.use(cors({
-  origin: ['https://exclusive-progressive-api.vercel.app', 'http://localhost:3000', process.env.CLIENT_URL || ''],
+  origin: ['http://localhost:3000', process.env.CLIENT_URL || ''],
   credentials: true
 }));
 app.use(express.json());
