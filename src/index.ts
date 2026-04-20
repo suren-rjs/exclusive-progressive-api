@@ -26,12 +26,13 @@ const initialize = async () => {
 
 export const api = onRequest(
   {
-    region: "us-central1", // You can change this to your preferred region
+    region: "us-central1", 
     memory: "256MiB",
     timeoutSeconds: 60,
+    invoker: 'public',
   },
   async (req, res) => {
     await initialize();
-    return app(req, res);
+    app(req, res);
   }
 );
